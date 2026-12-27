@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>云舒看图 · 使用统计看板</title>
+<style>
+  :root{
+    --bg:#0a0d12; --card:rgba(255,255,255,.045); --line:rgba(255,255,255,.09);
+    --txt:#e9edf4; --dim:#8b93a3; --accent:#4a90e2; --ok:#45c17e; --warn:#ffb03c; --red:#e86060;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:28px 20px 44px;font-family:"Microsoft YaHei UI","PingFang SC","Segoe UI",sans-serif;
+    color:var(--txt);
+    background:
+      radial-gradient(1100px 520px at 78% -12%,rgba(74,144,226,.20),transparent 62%),
+      radial-gradient(760px 420px at 8% 6%,rgba(69,193,126,.10),transparent 58%),
+      linear-gradient(180deg,#0a0d12,#0d1119 60%,#0a0d12);
+    min-height:100vh;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+  .logo{
+    width:44px;height:44px;border-radius:12px;flex:none;
+    background:linear-gradient(160deg,#2b6fd6,#1b3f7a);
+    display:flex;align-items:center;justify-content:center;font-size:20px;
+    box-shadow:0 8px 22px rgba(43,111,214,.35)
+  }
+  h1{font-size:20px;margin:0;font-weight:600;letter-spacing:.5px}
+  .sub{color:var(--dim);font-size:12.5px;margin-top:3px}
+  .pill{
+    margin-left:auto;font-size:12px;color:var(--dim);border:1px solid var(--line);
+    padding:6px 12px;border-radius:999px;background:var(--card)
+  }
+  .pill b{color:var(--ok);font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  @media(max-width:820px){.grid{grid-template-columns:repeat(2,1fr)}}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:18px 18px 16px;backdrop-filter:blur(6px)
+  }
+  .k{font-size:12.5px;color:var(--dim);letter-spacing:.4px}
+  .v{font-size:34px;font-weight:700;line-height:1.15;margin-top:8px;font-variant-numeric:tabular-nums}
+  .v small{font-size:14px;font-weight:500;color:var(--dim);margin-left:4px}
+  .u{font-size:12px;color:var(--dim);margin-top:6px}
+  .sec{margin-top:22px}
+  .sec h2{font-size:14px;font-weight:600;color:#cdd5e3;margin:0 0 12px;letter-spacing:.6px}
+  .sec h2 span{color:var(--dim);font-weight:400;font-size:12px;margin-left:8px}
+  .chart{width:100%;height:210px;display:block}
+  .bars{display:flex;align-items:flex-end;gap:6px;height:150px;padding:0 2px}
+  .barbox{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%}
+  .bar{width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#5aa6ff,#2b6fd6);min-height:3px;transition:.3s}
+  .bar.zero{background:rgba(255,255,255,.10)}
+  .bar:hover{filter:brightness(1.25)}
+  .bl{font-size:10.5px;color:var(--dim);white-space:nowrap}
+  .bnum{font-size:11px;color:#cfd7e5;font-variant-numeric:tabular-nums}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.06)}
+  th{color:var(--dim);font-weight:500;font-size:12px}
+  td.n{font-variant-numeric:tabular-nums;color:#dfe6f2}
+  .ver{display:flex;flex-direction:column;gap:10px}
+  .verrow{display:flex;align-items:center;gap:10px;font-size:13px}
+  .verrow .name{width:74px;color:#cfd7e5}
+  .track{flex:1;height:10px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+  .fill{height:100%;border-radius:6px;background:linear-gradient(90deg,#45c17e,#4a90e2)}
+  .verrow .num{width:52px;text-align:right;color:#dfe6f2;font-variant-numeric:tabular-nums}
+  .note{margin-top:24px;font-size:12px;color:var(--dim);line-height:1.9}
+  .note b{color:#c7d0df;font-weight:600}
+  .foot{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);display:flex;gap:16px;flex-wrap:wrap}
+  a{color:#6aa9ee;text-decoration:none}
+  a:hover{text-decoration:underline}
+  .err{color:var(--red);font-size:12.5px}
+  button{
+    font:inherit;font-size:12.5px;color:var(--txt);background:rgba(255,255,255,.07);
+    border:1px solid var(--line);border-radius:10px;padding:7px 14px;cursor:pointer
+  }
+  button:hover{background:rgba(255,255,255,.12)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">☁</div>
+    <div>
+      <h1>云舒看图 · 使用统计看板</h1>
+      <div class="sub">匿名统计：每台电脑每天只上报一次，不含任何个人信息</div>
+    </div>
+    <div class="pill" id="pill">状态：<b>读取中…</b></div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <div class="k">今日在用</div>
+      <div class="v" id="today">—<small>人</small></div>
+      <div class="u" id="todayDate"></div>
+    </div>
+    <div class="card">
+      <div class="k">累计使用</div>
+      <div class="v" id="total">—<small>人·天</small></div>
+      <div class="u">自 v1.7 开始统计</div>
+    </div>
+    <div class="card">
+      <div class="k">近 7 天平均</div>
+      <div class="v" id="avg">—<small>人/天</small></div>
+      <div class="u">按每日活跃台数计算</div>
+    </div>
+    <div class="card">
+      <div class="k">历史最高</div>
+      <div class="v" id="peak">—<small>人</small></div>
+      <div class="u" id="peakDate">—</div>
+    </div>
+  </div>
+
+  <div class="sec card">
+    <h2>近 14 天使用人数 <span id="range"></span></h2>
+    <div class="bars" id="bars"></div>
+  </div>
+
+  <div class="sec card">
+    <h2>版本分布 <span>按各版本累计上报次数</span></h2>
+    <div class="ver" id="vers"></div>
+  </div>
+
+  <div class="sec card">
+    <h2>明细 <span>最近 7 天</span></h2>
+    <table>
+      <thead><tr><th>日期</th><th>使用人数</th><th>占今日比例</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    <b>统计口径：</b>软件启动后 2.6 秒发一次计数请求，同一台电脑同一天只发一次；因此「今日在用」≈ 今天开过软件的电脑台数，「累计使用」= 所有机器使用天数之和（不是去重人数，真实去重人数无法在不采集隐私的前提下统计）。<br>
+    <b>隐私：</b>只上报「有人启动了」这一件事，不带文件名、不带图片、不带路径、不带账号；在软件「关于」面板点一下就能彻底关闭。<br>
+    <b>数据源：</b>免费公共计数服务 abacus.jasoncameron.dev（北美节点，国内偶尔会慢，慢不影响看图）。
+  </div>
+
+  <div class="foot">
+    <span>制作人 jg　·　联系方式 dqzhaojianguo</span>
+    <a href="https://github.com/lxckzjg/yunshu-viewer" target="_blank" rel="noopener">GitHub 仓库</a>
+    <a href="https://pan.quark.cn/s/7663ffec2c75?pwd=QkNK" target="_blank" rel="noopener">夸克网盘下载（QkNK）</a>
+    <button id="refresh">刷新数据</button>
+  </div>
+</div>
+
+<script>
+const NS = 'yunshuviewer';
+const BASE = 'https://abacus.jasoncameron.dev';
+const DAYS = 14;
+
+function ymd(d){
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+}
+function ymdDisp(d){
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+async function getVal(key){
+  try{
+    const r = await fetch(BASE + '/get/' + NS + '/' + key, {cache:'no-store'});
+    if(!r.ok) return 0;
+    const j = await r.json();
+    const v = Number(j && j.value);
+    return isFinite(v) ? v : 0;
+  }catch(e){ return null; }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function load(){
+  const pill = document.getElementById('pill');
+  pill.innerHTML = '状态：<b style="color:#ffb03c">读取中…</b>';
+
+  const total = await getVal('total');
+  const todayKey = ymd(new Date());
+  const today = await getVal('d' + todayKey);
+
+  document.getElementById('today').innerHTML = (today === null ? '—' : today) + '<small>人</small>';
+  document.getElementById('todayDate').textContent = ymdDisp(new Date());
+  document.getElementById('total').innerHTML = (total === null ? '—' : total) + '<small>人·天</small>';
+
+  // 近 14 天
+  const days = [];
+  for(let i = DAYS - 1; i >= 0; i--){
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    days.push({d, key: ymd(d), disp: ymdDisp(d), v: 0});
+  }
+  for(let i = 0; i < days.length; i++){
+    days[i].v = await getVal('d' + days[i].key) || 0;
+    await sleep(90);
+  }
+
+  const max = Math.max(1, ...days.map(x => x.v));
+  const bars = document.getElementById('bars');
+  bars.innerHTML = '';
+  days.forEach(x => {
+    const box = document.createElement('div');
+    box.className = 'barbox';
+    box.title = x.disp + '　' + x.v + ' 人';
+    box.innerHTML =
+      '<div class="bnum">' + (x.v || '') + '</div>' +
+      '<div class="bar' + (x.v ? '' : ' zero') + '" style="height:' + Math.max(3, Math.round(x.v / max * 118)) + 'px"></div>' +
+      '<div class="bl">' + x.disp.slice(5) + '</div>';
+    bars.appendChild(box);
+  });
+  document.getElementById('range').textContent = days[0].disp + ' 至 ' + days[days.length - 1].disp;
+
+  const last7 = days.slice(-7);
+  const avg = last7.reduce((s, x) => s + x.v, 0) / last7.length;
+  document.getElementById('avg').innerHTML = avg.toFixed(1) + '<small>人/天</small>';
+
+  let peak = days[0];
+  days.forEach(x => { if (x.v > peak.v) peak = x; });
+  document.getElementById('peak').innerHTML = (peak.v || 0) + '<small>人</small>';
+  document.getElementById('peakDate').textContent = peak.v ? peak.disp : '暂无数据';
+
+  const tb = document.getElementById('rows');
+  tb.innerHTML = '';
+  const tbase = Math.max(1, today || 1);
+  last7.slice().reverse().forEach(x => {
+    const pct = Math.round(x.v / tbase * 100);
+    tb.insertAdjacentHTML('beforeend',
+      '<tr><td>' + x.disp + '</td><td class="n">' + x.v + ' 人</td><td>' +
+      (today ? pct + '%' : '—') + '</td></tr>');
+  });
+
+  const vers = await Promise.all(['v17','v16','v15','v14'].map(k => getVal(k)));
+  const vmax = Math.max(1, ...vers.map(v => v || 0));
+  const names = ['v1.7','v1.6','v1.5','v1.4'];
+  const box = document.getElementById('vers');
+  box.innerHTML = '';
+  vers.forEach((v, i) => {
+    box.insertAdjacentHTML('beforeend',
+      '<div class="verrow"><div class="name">' + names[i] + '</div>' +
+      '<div class="track"><div class="fill" style="width:' + Math.round((v || 0) / vmax * 100) + '%"></div></div>' +
+      '<div class="num">' + (v || 0) + '</div></div>');
+  });
+
+  const ok = (total !== null && today !== null);
+  pill.innerHTML = ok
+    ? '状态：<b>数据已更新</b>　' + new Date().toLocaleTimeString('zh-CN')
+    : '状态：<b style="color:#e86060">连不上计数服务</b>';
+}
+
+document.getElementById('refresh').addEventListener('click', load);
+load();
+setInterval(load, 120000);
+</script>
+</body>
+</html>
